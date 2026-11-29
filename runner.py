@@ -603,6 +603,15 @@ def run_file(path, pw):
         proxy = os.getenv("PROXY_SERVER") or secrets.get("PROXY_SERVER")
         if proxy:
             launch["proxy"] = {"server": proxy}
+        ext_dir = os.getenv("EXTENSION_DIR", "").strip()
+        if ext_dir:
+            abs_ext = str(Path(ext_dir).resolve())
+            log(f"Loading extension from: {abs_ext}")
+            launch["args"] = [
+                f"--disable-extensions-except={abs_ext}",
+                f"--load-extension={abs_ext}",
+            ]
+            launch["headless"] = False   # extensions need a real display (use xvfb-run on CI)
         browser = pw.chromium.launch(**launch)
         ctx_args = {"locale": st.get("locale", "en-US")}
         vp = st.get("viewport", [1366, 768])

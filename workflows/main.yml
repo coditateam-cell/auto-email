@@ -1,12 +1,12 @@
 # =====================================================================
 #  APIFY ACCOUNT CREATOR
 #  Flow:
-#  1. Install NopeCHA CAPTCHA solver from Chrome Web Store
-#  2. Get a temp email from emailondeck.com
-#  3. Sign up at console.apify.com with that email
-#  4. Switch back to temp email tab, open the verification email, click confirm
-#  5. Go to Apify API settings, create a new API token, copy it
-#  6. Add {email, api_key} row to results list and save to output.csv
+#  1. Get a temp email from emailondeck.com
+#     (NopeCHA extension auto-solves any CAPTCHA — loaded at browser startup)
+#  2. Sign up at console.apify.com with that email
+#  3. Switch back to temp email tab, open the verification email, click confirm
+#  4. Go to Apify API settings, create a new API token, copy it
+#  5. Add {email, api_key} row to results list and save to output.csv
 # =====================================================================
 
 name: "Apify account creator"
@@ -17,29 +17,23 @@ settings:
   attempts: 1
 
 steps:
-  # ── Step 1: Install NopeCHA captcha solver ────────────────────────
-  - open: "https://chromewebstore.google.com/detail/nopecha-captcha-solver/dknlfmjaanfblgfdfebhijalfmhmjjjo?pli=1"
-  - click: "//*[@id=\"yDmH0d\"]/c-wiz/div/main/div[1]/section[1]/section/div/div[4]/div/div/button/span[6]"
-    wait_after: 5
-    optional: true
-
-  # ── Step 2: Get a temp email ──────────────────────────────────────
-  - new_tab:
-      url: "https://www.emailondeck.com/"
-      name: emailtab
-    wait_after: 30
+  # ── Step 1: Get a temp email ──────────────────────────────────────
+  - open: "https://www.emailondeck.com/"
+    wait_after: 10
 
   - click: "//*[@id=\"get_email_btn\"]"
-    wait_after: 3
+    wait_after: 5
 
   # Save the generated email address into a variable called "email"
+  # emailondeck puts the address in an <input>, so we need what: value
   - copy:
       selector: "//*[@id=\"yne_input\"]"
+      what: value
       as: email
 
   - log: "Generated email: {{ email }}"
 
-  # ── Step 3: Sign up at Apify ──────────────────────────────────────
+  # ── Step 2: Sign up at Apify ──────────────────────────────────────
   - new_tab:
       url: "https://console.apify.com/sign-up"
       name: apifytab
@@ -65,8 +59,8 @@ steps:
 
   - wait: 10
 
-  # ── Step 4: Verify email ──────────────────────────────────────────
-  - switch_tab: emailtab
+  # ── Step 3: Verify email ──────────────────────────────────────────
+  - switch_tab: 1
 
   # Wait for the inbox to show Apify's email (up to 60 s)
   - wait_for:
@@ -80,7 +74,7 @@ steps:
   - click: "//*[@id=\"inbox_message\"]/table/tbody/tr/td/div/table/tbody/tr/td/table/tbody/tr/td/a[1]/span[2]"
     wait_after: 5
 
-  # ── Step 5: Get the API key from Apify settings ───────────────────
+  # ── Step 4: Get the API key from Apify settings ───────────────────
   - switch_tab: apifytab
 
   - open: "https://console.apify.com/settings/integrations"
@@ -90,27 +84,27 @@ steps:
   - click: "//*[@id=\"main\"]/div[1]/div[2]/div[3]/div/div/div/section[1]/header/div[2]/button"
     wait_after: 2
 
-  # Confirm the dialog
+  # Confirm in the dialog
   - click: "//*[@id=\"react-target\"]/div/div[3]/div/section/div/div/form/div[5]/button[1]"
     wait_after: 2
 
-  # Copy the token value (the SVG path click was a copy icon — extract the token text instead)
+  # Copy the token text (the div next to the copy icon)
   - copy:
-      selector: "//*[@id=\"react-target\"]/div/div[3]/div/section/div/div/div[2]/div[2]/button/svg/path[2]"
+      selector: "//*[@id=\"react-target\"]/div/div[3]/div/section/div/div/div[2]/div[1]"
       as: api_key
-    optional: true
 
-  # Fallback: if the selector above didn't get text, try the token input/span next to the button
+  # Fallback: if above is empty, try reading the input value instead
   - if:
       empty: "{{ api_key }}"
       then:
         - copy:
-            selector: "//*[@id=\"react-target\"]/div/div[3]/div/section/div/div/div[2]/div[1]"
+            selector: "//*[@id=\"react-target\"]/div/div[3]/div/section/div/div/div[2]//input"
+            what: value
             as: api_key
 
   - log: "API key: {{ api_key }}"
 
-  # ── Step 6: Save results ──────────────────────────────────────────
+  # ── Step 5: Save results ──────────────────────────────────────────
   - add:
       to: results
       value:
