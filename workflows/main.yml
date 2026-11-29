@@ -18,29 +18,31 @@ settings:
 
 steps:
   # ── Step 1: Create a disposable email via mail.tm API ─────────────
-  # No browser interaction, no CAPTCHA — pure REST calls.
-  # Returns an object {email, token}; use as mailtm.email / mailtm.token
+  # We navigate to api.mail.tm first so fetch() runs from a real HTTPS
+  # origin (Chrome blocks fetch on about:blank with extensions loaded).
+  # Relative URLs (/accounts, /token) are same-origin — no CORS needed.
+  - open: "https://api.mail.tm/domains"
+
   - js:
       code: |
         (async () => {
-          const domRes = await fetch('https://api.mail.tm/domains?page=1');
-          const domData = await domRes.json();
+          const domData = JSON.parse(document.body.innerText);
           const domain = domData['hydra:member'][0].domain;
           const user = 'usr' + Math.random().toString(36).slice(2, 10);
           const address = user + '@' + domain;
           const pass = 'P' + Math.random().toString(36).slice(2, 10) + '9!';
-          const accRes = await fetch('https://api.mail.tm/accounts', {
+          const accRes = await fetch('/accounts', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({address, password: pass})
           });
-          if (!accRes.ok) throw new Error('mail.tm account creation failed: ' + (await accRes.text()));
-          const tokRes = await fetch('https://api.mail.tm/token', {
+          if (!accRes.ok) throw new Error('Account creation failed: ' + (await accRes.text()));
+          const tokRes = await fetch('/token', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({address, password: pass})
           });
-          if (!tokRes.ok) throw new Error('mail.tm token fetch failed: ' + (await tokRes.text()));
+          if (!tokRes.ok) throw new Error('Token fetch failed: ' + (await tokRes.text()));
           const {token} = await tokRes.json();
           return {email: address, token};
         })()
@@ -76,22 +78,22 @@ steps:
   - wait: 20
 
   # ── Step 3: Poll mail.tm inbox for the confirmation link ──────────
-  # Checks every 5 s for up to 2 minutes (24 attempts).
-  # The token is injected by the runner's template engine before the
-  # script reaches the browser — no window globals needed.
+  # Switch back to the mail.tm tab so fetch() is same-origin (no CORS).
+  - switch_tab: 1
+
   - js:
       code: |
         (async () => {
           const token = '{{ mailtm.token }}';
           for (let i = 0; i < 24; i++) {
             await new Promise(r => setTimeout(r, 5000));
-            const listRes = await fetch('https://api.mail.tm/messages', {
+            const listRes = await fetch('/messages', {
               headers: {'Authorization': 'Bearer ' + token}
             });
             const listData = await listRes.json();
             const msgs = listData['hydra:member'];
             if (msgs && msgs.length > 0) {
-              const msgRes = await fetch('https://api.mail.tm/messages/' + msgs[0].id, {
+              const msgRes = await fetch('/messages/' + msgs[0].id, {
                 headers: {'Authorization': 'Bearer ' + token}
               });
               const msg = await msgRes.json();
