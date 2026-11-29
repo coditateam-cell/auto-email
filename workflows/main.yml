@@ -1,12 +1,12 @@
 # =====================================================================
 #  APIFY ACCOUNT CREATOR
 #  Flow:
-#  1. Get a temp email from emailondeck.com
-#     (NopeCHA extension auto-solves any CAPTCHA — loaded at browser startup)
+#  1. Create a disposable email via mail.tm REST API (no CAPTCHA!)
 #  2. Sign up at console.apify.com with that email
-#  3. Switch back to temp email tab, open the verification email, click confirm
-#  4. Go to Apify API settings, create a new API token, copy it
-#  5. Add {email, api_key} row to results list and save to output.csv
+#  3. Poll mail.tm API until the verification email arrives, grab link
+#  4. Open the confirmation link to activate the account
+#  5. Go to Apify API settings, create a new API token, copy it
+#  6. Add {email, api_key} row to results list and save to output.csv
 # =====================================================================
 
 name: "Apify account creator"
@@ -17,25 +17,36 @@ settings:
   attempts: 1
 
 steps:
-  # ── Step 1: Get a temp email ──────────────────────────────────────
-  - open: "https://www.emailondeck.com/"
-    wait_after: 240   # 4 min — give NopeCHA time to auto-solve the CAPTCHA before we click
+  # ── Step 1: Create a disposable email via mail.tm API ─────────────
+  # No browser interaction, no CAPTCHA — pure REST calls.
+  # Returns an object {email, token}; use as mailtm.email / mailtm.token
+  - js:
+      code: |
+        (async () => {
+          const domRes = await fetch('https://api.mail.tm/domains?page=1');
+          const domData = await domRes.json();
+          const domain = domData['hydra:member'][0].domain;
+          const user = 'usr' + Math.random().toString(36).slice(2, 10);
+          const address = user + '@' + domain;
+          const pass = 'P' + Math.random().toString(36).slice(2, 10) + '9!';
+          const accRes = await fetch('https://api.mail.tm/accounts', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({address, password: pass})
+          });
+          if (!accRes.ok) throw new Error('mail.tm account creation failed: ' + (await accRes.text()));
+          const tokRes = await fetch('https://api.mail.tm/token', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({address, password: pass})
+          });
+          if (!tokRes.ok) throw new Error('mail.tm token fetch failed: ' + (await tokRes.text()));
+          const {token} = await tokRes.json();
+          return {email: address, token};
+        })()
+      as: mailtm
 
-  - screenshot: "01-emailondeck-before-click.png"
-
-  - click: "//*[@id=\"get_email_btn\"]"
-    wait_after: 10
-
-  - screenshot: "02-emailondeck-after-click.png"
-
-  # Save the generated email address into a variable called "email"
-  # emailondeck puts the address in an <input>, so we need what: value
-  - copy:
-      selector: "//*[@id=\"yne_input\"]"
-      what: value
-      as: email
-
-  - log: "Generated email: {{ email }}"
+  - log: "Temp email: {{ mailtm.email }}"
 
   # ── Step 2: Sign up at Apify ──────────────────────────────────────
   - new_tab:
@@ -46,7 +57,7 @@ steps:
 
   - paste:
       selector: "//*[@id=\"email\"]"
-      var: email
+      var: mailtm.email
 
   - wait: 1
 
@@ -61,22 +72,51 @@ steps:
       slow: true
       submit: true
 
-  - wait: 10
+  # Give Apify time to send the verification email
+  - wait: 20
 
-  # ── Step 3: Verify email ──────────────────────────────────────────
-  - switch_tab: 1
+  # ── Step 3: Poll mail.tm inbox for the confirmation link ──────────
+  # Checks every 5 s for up to 2 minutes (24 attempts).
+  # The token is injected by the runner's template engine before the
+  # script reaches the browser — no window globals needed.
+  - js:
+      code: |
+        (async () => {
+          const token = '{{ mailtm.token }}';
+          for (let i = 0; i < 24; i++) {
+            await new Promise(r => setTimeout(r, 5000));
+            const listRes = await fetch('https://api.mail.tm/messages', {
+              headers: {'Authorization': 'Bearer ' + token}
+            });
+            const listData = await listRes.json();
+            const msgs = listData['hydra:member'];
+            if (msgs && msgs.length > 0) {
+              const msgRes = await fetch('https://api.mail.tm/messages/' + msgs[0].id, {
+                headers: {'Authorization': 'Bearer ' + token}
+              });
+              const msg = await msgRes.json();
+              const html = (msg.html || [''])[0] || msg.text || '';
+              const links = [...html.matchAll(/href="(https?:\/\/[^"]+)"/gi)].map(m => m[1]);
+              const link = links.find(l => /verif|confirm|activat/i.test(l));
+              if (link) return link;
+            }
+          }
+          return '';
+        })()
+      as: confirm_link
 
-  # Wait for the inbox to show Apify's email (up to 60 s)
-  - wait_for:
-      selector: "//*[@id=\"inbox_message\"]"
-      timeout: 60
+  - log: "Confirmation link: {{ confirm_link }}"
 
-  - click: "//*[@id=\"email_rows\"]"
-    wait_after: 2
+  - if:
+      empty: "{{ confirm_link }}"
+      then:
+        - fail: "Apify verification email never arrived — check mail.tm or increase wait time"
 
-  # Click the confirmation link inside the email
-  - click: "//*[@id=\"inbox_message\"]/table/tbody/tr/td/div/table/tbody/tr/td/table/tbody/tr/td/a[1]/span[2]"
-    wait_after: 5
+  # Open the confirmation link in a new tab to activate the account
+  - new_tab:
+      url: "{{ confirm_link }}"
+      name: confirmtab
+  - wait: 5
 
   # ── Step 4: Get the API key from Apify settings ───────────────────
   - switch_tab: apifytab
@@ -92,12 +132,12 @@ steps:
   - click: "//*[@id=\"react-target\"]/div/div[3]/div/section/div/div/form/div[5]/button[1]"
     wait_after: 2
 
-  # Copy the token text (the div next to the copy icon)
+  # Copy the token text
   - copy:
       selector: "//*[@id=\"react-target\"]/div/div[3]/div/section/div/div/div[2]/div[1]"
       as: api_key
 
-  # Fallback: if above is empty, try reading the input value instead
+  # Fallback: read from input field if the div was empty
   - if:
       empty: "{{ api_key }}"
       then:
@@ -112,7 +152,7 @@ steps:
   - add:
       to: results
       value:
-        email: "{{ email }}"
+        email: "{{ mailtm.email }}"
         api_key: "{{ api_key }}"
 
   - save:
@@ -121,4 +161,4 @@ steps:
       append: true
 
   - screenshot: "done.png"
-  - log: "Done. Email={{ email }}"
+  - log: "Done. Email={{ mailtm.email }}"
