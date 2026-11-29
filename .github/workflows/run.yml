@@ -57,7 +57,7 @@ jobs:
       - name: Run the workflow
         # xvfb-run provides a virtual display so Chrome can run with extensions
         # (extensions require headless=False; Xvfb makes that invisible on the CI runner).
-        run: xvfb-run python runner.py "${WORKFLOW:-workflows/main.yml}"
+        run: python runner.py "${WORKFLOW:-workflows/main.yml}"
         env:
           WORKFLOW: ${{ inputs.workflow }}
           EXTENSION_DIR: /tmp/nopecha

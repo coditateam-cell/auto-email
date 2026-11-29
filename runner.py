@@ -599,29 +599,46 @@ def run_file(path, pw):
     OUT.mkdir(exist_ok=True)
     for n in range(1, attempts + 1):
         log(f"=== {name} (attempt {n}/{attempts}) ===")
-        launch = {"headless": os.getenv("HEADLESS", "1") != "0"}
-        proxy = os.getenv("PROXY_SERVER") or secrets.get("PROXY_SERVER")
-        if proxy:
-            launch["proxy"] = {"server": proxy}
-        ext_dir = os.getenv("EXTENSION_DIR", "").strip()
-        if ext_dir:
-            abs_ext = str(Path(ext_dir).resolve())
-            log(f"Loading extension from: {abs_ext}")
-            launch["args"] = [
-                f"--disable-extensions-except={abs_ext}",
-                f"--load-extension={abs_ext}",
-            ]
-            launch["headless"] = False   # extensions need a real display (use xvfb-run on CI)
-        browser = pw.chromium.launch(**launch)
-        ctx_args = {"locale": st.get("locale", "en-US")}
+        headless   = os.getenv("HEADLESS", "1") != "0"
+        proxy      = os.getenv("PROXY_SERVER") or secrets.get("PROXY_SERVER")
+        ext_dir    = os.getenv("EXTENSION_DIR", "").strip()
+        ctx_args   = {"locale": st.get("locale", "en-US")}
         vp = st.get("viewport", [1366, 768])
         ctx_args["viewport"] = {"width": int(vp[0]), "height": int(vp[1])}
         if st.get("timezone"):
             ctx_args["timezone_id"] = st["timezone"]
-        context = browser.new_context(**ctx_args)
+        if proxy:
+            ctx_args["proxy"] = {"server": proxy}
+
+        if ext_dir:
+            # Extensions only work with launch_persistent_context, not launch()+new_context().
+            # ignore_default_args removes Playwright's built-in --disable-extensions flag.
+            # --headless=new enables the new headless mode which supports extensions (no Xvfb needed).
+            import tempfile, shutil as _shutil
+            abs_ext       = str(Path(ext_dir).resolve())
+            user_data_dir = tempfile.mkdtemp(prefix="pw_ext_")
+            log(f"Loading extension from: {abs_ext}")
+            ext_args = [
+                f"--disable-extensions-except={abs_ext}",
+                f"--load-extension={abs_ext}",
+                "--headless=new",          # new headless mode supports extensions
+            ]
+            context = pw.chromium.launch_persistent_context(
+                user_data_dir,
+                headless=False,            # let --headless=new above handle headless
+                args=ext_args,
+                ignore_default_args=["--disable-extensions"],
+                **ctx_args,
+            )
+            browser = None
+        else:
+            launch  = {"headless": headless}
+            browser = pw.chromium.launch(**launch)
+            context = browser.new_context(**ctx_args)
+
         context.set_default_timeout(float(st.get("timeout", 30)) * 1000)
         context.tracing.start(screenshots=True, snapshots=True)
-        page = context.new_page()
+        page   = context.new_page()
         runner = Runner(spec, context, page, secrets)
         started = time.time()
         try:
@@ -646,7 +663,11 @@ def run_file(path, pw):
                 pass
             time.sleep(3)
         finally:
-            browser.close()
+            context.close()
+            if browser:
+                browser.close()
+            if ext_dir:
+                _shutil.rmtree(user_data_dir, ignore_errors=True)
     return False
 
 
