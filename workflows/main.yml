@@ -19,10 +19,8 @@ settings:
 steps:
   # ── Step 1: Get a temp email ──────────────────────────────────────
   - open: "https://www.emailondeck.com/"
-    wait_after: 10
+    wait_after: 120   # 2 min — give NopeCHA time to auto-solve the CAPTCHA before we click
 
-  # Diagnostic: capture the page before clicking anything.
-  # Download the "results" artifact after a failed run to see this.
   - screenshot: "01-emailondeck-before-click.png"
 
   - click: "//*[@id=\"get_email_btn\"]"
