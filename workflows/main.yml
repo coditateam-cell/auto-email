@@ -19,7 +19,7 @@ settings:
 steps:
   # ── Step 1: Get a temp email ──────────────────────────────────────
   - open: "https://www.emailondeck.com/"
-    wait_after: 120   # 2 min — give NopeCHA time to auto-solve the CAPTCHA before we click
+    wait_after: 240   # 4 min — give NopeCHA time to auto-solve the CAPTCHA before we click
 
   - screenshot: "01-emailondeck-before-click.png"
 
