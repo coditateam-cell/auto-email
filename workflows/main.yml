@@ -21,8 +21,14 @@ steps:
   - open: "https://www.emailondeck.com/"
     wait_after: 10
 
+  # Diagnostic: capture the page before clicking anything.
+  # Download the "results" artifact after a failed run to see this.
+  - screenshot: "01-emailondeck-before-click.png"
+
   - click: "//*[@id=\"get_email_btn\"]"
-    wait_after: 5
+    wait_after: 10
+
+  - screenshot: "02-emailondeck-after-click.png"
 
   # Save the generated email address into a variable called "email"
   # emailondeck puts the address in an <input>, so we need what: value
