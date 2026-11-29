@@ -1,0 +1,126 @@
+# =====================================================================
+#  APIFY ACCOUNT CREATOR
+#  Flow:
+#  1. Install NopeCHA CAPTCHA solver from Chrome Web Store
+#  2. Get a temp email from emailondeck.com
+#  3. Sign up at console.apify.com with that email
+#  4. Switch back to temp email tab, open the verification email, click confirm
+#  5. Go to Apify API settings, create a new API token, copy it
+#  6. Add {email, api_key} row to results list and save to output.csv
+# =====================================================================
+
+name: "Apify account creator"
+
+settings:
+  timeout: 60
+  human_delay: [0.5, 1.5]
+  attempts: 1
+
+steps:
+  # ── Step 1: Install NopeCHA captcha solver ────────────────────────
+  - open: "https://chromewebstore.google.com/detail/nopecha-captcha-solver/dknlfmjaanfblgfdfebhijalfmhmjjjo?pli=1"
+  - click: "//*[@id=\"yDmH0d\"]/c-wiz/div/main/div[1]/section[1]/section/div/div[4]/div/div/button/span[6]"
+    wait_after: 5
+    optional: true
+
+  # ── Step 2: Get a temp email ──────────────────────────────────────
+  - new_tab:
+      url: "https://www.emailondeck.com/"
+      name: emailtab
+    wait_after: 30
+
+  - click: "//*[@id=\"get_email_btn\"]"
+    wait_after: 3
+
+  # Save the generated email address into a variable called "email"
+  - copy:
+      selector: "//*[@id=\"yne_input\"]"
+      as: email
+
+  - log: "Generated email: {{ email }}"
+
+  # ── Step 3: Sign up at Apify ──────────────────────────────────────
+  - new_tab:
+      url: "https://console.apify.com/sign-up"
+      name: apifytab
+
+  - wait_for: "//*[@id=\"email\"]"
+
+  - paste:
+      selector: "//*[@id=\"email\"]"
+      var: email
+
+  - wait: 1
+
+  - type:
+      selector: "//*[@id=\"password\"]"
+      value: "Ridham@1205"
+      slow: true
+
+  - type:
+      selector: "//*[@id=\"name\"]"
+      value: "Ridham"
+      slow: true
+      submit: true
+
+  - wait: 10
+
+  # ── Step 4: Verify email ──────────────────────────────────────────
+  - switch_tab: emailtab
+
+  # Wait for the inbox to show Apify's email (up to 60 s)
+  - wait_for:
+      selector: "//*[@id=\"inbox_message\"]"
+      timeout: 60
+
+  - click: "//*[@id=\"email_rows\"]"
+    wait_after: 2
+
+  # Click the confirmation link inside the email
+  - click: "//*[@id=\"inbox_message\"]/table/tbody/tr/td/div/table/tbody/tr/td/table/tbody/tr/td/a[1]/span[2]"
+    wait_after: 5
+
+  # ── Step 5: Get the API key from Apify settings ───────────────────
+  - switch_tab: apifytab
+
+  - open: "https://console.apify.com/settings/integrations"
+  - wait_for: "//*[@id=\"main\"]/div[1]/div[2]/div[3]/div/div/div/section[1]/header/div[2]/button"
+
+  # Click "Create new token"
+  - click: "//*[@id=\"main\"]/div[1]/div[2]/div[3]/div/div/div/section[1]/header/div[2]/button"
+    wait_after: 2
+
+  # Confirm the dialog
+  - click: "//*[@id=\"react-target\"]/div/div[3]/div/section/div/div/form/div[5]/button[1]"
+    wait_after: 2
+
+  # Copy the token value (the SVG path click was a copy icon — extract the token text instead)
+  - copy:
+      selector: "//*[@id=\"react-target\"]/div/div[3]/div/section/div/div/div[2]/div[2]/button/svg/path[2]"
+      as: api_key
+    optional: true
+
+  # Fallback: if the selector above didn't get text, try the token input/span next to the button
+  - if:
+      empty: "{{ api_key }}"
+      then:
+        - copy:
+            selector: "//*[@id=\"react-target\"]/div/div[3]/div/section/div/div/div[2]/div[1]"
+            as: api_key
+
+  - log: "API key: {{ api_key }}"
+
+  # ── Step 6: Save results ──────────────────────────────────────────
+  - add:
+      to: results
+      value:
+        email: "{{ email }}"
+        api_key: "{{ api_key }}"
+
+  - save:
+      var: results
+      file: "output.csv"
+      append: true
+
+  - screenshot: "done.png"
+  - log: "Done. Email={{ email }}"

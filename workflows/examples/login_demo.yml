@@ -1,0 +1,19 @@
+# Typing, clicking, and doing different things depending on what the page shows.
+# Uses a public practice site made for automation (the login is published on the site itself).
+name: Login demo
+vars:
+  site: "https://the-internet.herokuapp.com"
+steps:
+  - open: "{{ site }}/login"
+  - type: {selector: "#username", value: "tomsmith"}
+  # For real logins keep passwords in GitHub Secrets and write:  value: "{{ env.SITE_PASSWORD }}"
+  - type: {selector: "#password", value: "SuperSecretPassword!", slow: true}
+  - click: "button[type=submit]"
+  - if:
+      page_contains: "You logged into a secure area"
+      then:
+        - log: "Login worked"
+        - screenshot: logged_in.png
+      else:
+        - screenshot: login_failed.png
+        - fail: "Login did not work"

@@ -1,0 +1,14 @@
+# "Copy" something on one page, then "paste" it on another tab.
+name: Copy and paste demo
+vars:
+  site: "https://quotes.toscrape.com"
+steps:
+  - open: "{{ site }}"
+  - copy: {selector: ".quote .author", nth: 2}     # 2nd author on the page -> clipboard
+  - new_tab: {url: "{{ site }}/login", name: login}
+  - paste: "#username"                              # types the copied text
+  - type: {selector: "#password", value: "anything"}
+  - click: "input[type=submit]"
+  - wait_for: "a[href='/logout']"
+  - log: "Logged in as {{ clipboard }}"
+  - switch_tab: main                                # jump back to the first tab

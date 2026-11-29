@@ -1,0 +1,52 @@
+name: Browser automation
+
+on:
+  schedule:
+    # Cron is in UTC: minute hour day month weekday
+    - cron: "0 3,9,15,21 * * *"      # 4 times a day
+  workflow_dispatch:                  # the manual "Run workflow" button
+    inputs:
+      workflow:
+        description: "Which workflow file to run"
+        default: "workflows/main.yml"
+
+concurrency:
+  group: browser-automation
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest            # fresh machine (and usually a fresh IP) every run
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Playwright + Chromium
+        run: |
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+
+      - name: Run the workflow
+        run: python runner.py "${WORKFLOW:-workflows/main.yml}"
+        env:
+          WORKFLOW: ${{ inputs.workflow }}
+          # Every secret you add in GitHub becomes {{ env.NAME }} in your workflow files.
+          ALL_SECRETS: ${{ toJSON(secrets) }}
+
+      # Results (CSV, screenshots) and failure traces. In a public repo treat these as public.
+      - name: Save results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: output/
+          retention-days: 7
+          if-no-files-found: ignore

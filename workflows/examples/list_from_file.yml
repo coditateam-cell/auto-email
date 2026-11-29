@@ -1,0 +1,17 @@
+# Keep your list in a text file (data/authors.txt, one item per line)
+# and run the same steps for every line.
+name: List from file
+vars:
+  site: "https://quotes.toscrape.com"
+steps:
+  - load: {file: data/authors.txt, as: authors}
+  - for_each:
+      list: authors
+      as: name
+      steps:
+        - open: "{{ site }}/author/{{ name }}"
+        - extract: {selector: ".author-born-date", as: born}
+        - extract: {selector: ".author-born-location", as: place}
+        - add: {to: rows, value: {name: "{{ name }}", born: "{{ born }}", place: "{{ place }}"}}
+        - wait: 1-3                                  # random 1 to 3 seconds
+  - save: {var: rows, file: authors_info.csv}

@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>No-Code Browser Automation — Step Builder</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #263348;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  .brand span { font-size: 12px; color: var(--muted); }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  button, .btn {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 11px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .12s, border-color .12s;
+    font-family: var(--sans);
+  }
+  button:hover { background: #31415a; border-color: #475569; }
+  button.primary { background: #0284c7; border-color: #0369a1; color: #fff; }
+  button.primary:hover { background: #0369a1; }
+  button.success { background: #059669; border-color: #047857; color: #fff; }
+  button.success:hover { background: #047857; }
+  button.danger { color: var(--red); }
+  button.danger:hover { background: rgba(248,113,113,.15); border-color: var(--red); }
+  button.sm { padding: 3px 8px; font-size: 11.5px; }
+
+  select, input, textarea {
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 9px;
+    font-size: 12.5px;
+    font-family: var(--sans);
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  textarea { font-family: var(--mono); resize: vertical; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 270px 1fr 420px;
+    flex: 1;
+    min-height: 0;
+  }
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 240px 1fr 340px; }
+  }
+  @media (max-width: 860px) {
+    body { height: auto; overflow: auto; }
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  .pane {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-right: 1px solid var(--border);
+  }
+  .pane:last-child { border-right: none; }
+  .pane-head {
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    background: rgba(30,41,59,.65);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .pane-body {
+    padding: 12px 14px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  /* Left Palette */
+  .target-banner {
+    background: rgba(56,189,248,.12);
+    border: 1px solid rgba(56,189,248,.35);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 12px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .cat-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 12px 0 6px;
+  }
+  .cat-title:first-child { margin-top: 0; }
+  .palette-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .palette-btn {
+    text-align: left;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .palette-btn strong { font-size: 12px; color: var(--accent); font-family: var(--mono); }
+  .palette-btn small { font-size: 10.5px; color: var(--muted); line-height: 1.2; }
+
+  /* Center Editor */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 12px;
+  }
+  .card-head {
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    border-bottom: 1px solid transparent;
+  }
+  .card.open .card-head { border-bottom-color: var(--border); }
+  .card-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
+  .card-body { padding: 12px; display: none; }
+  .card.open .card-body { display: block; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .field { margin-bottom: 9px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    display: block;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  .inline-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .inline-check input[type="checkbox"] { width: auto; }
+
+  /* Step cards */
+  .step-list { display: flex; flex-direction: column; gap: 8px; }
+  .step-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .step-card.logic-card { border-left: 3px solid var(--accent-2); }
+  .step-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    gap: 8px;
+    background: rgba(15,23,42,.35);
+    cursor: pointer;
+  }
+  .step-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+  .step-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+  .step-badge {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .step-summary {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .step-controls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .step-body {
+    padding: 11px 12px;
+    border-top: 1px solid var(--border);
+    display: none;
+  }
+  .step-card.expanded > .step-body { display: block; }
+
+  .nested-box {
+    margin-top: 10px;
+    padding: 9px 10px;
+    background: rgba(15,23,42,.5);
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+  }
+  .nested-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--accent-2);
+  }
+
+  .kv-row {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr auto;
+    gap: 6px;
+    margin-bottom: 6px;
+    align-items: center;
+  }
+  .opt-bar {
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px dashed var(--border);
+  }
+  .opt-toggle { font-size: 11.5px; color: var(--muted); cursor: pointer; user-select: none; }
+
+  /* Right YAML Preview */
+  .yaml-pre {
+    background: #0b1120;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre;
+    overflow: auto;
+    flex: 1;
+    margin: 0;
+    color: #e2e8f0;
+  }
+  .warn-box {
+    background: rgba(251,191,36,.12);
+    border: 1px solid rgba(251,191,36,.4);
+    color: var(--amber);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+  .ok-box {
+    background: rgba(52,211,153,.1);
+    border: 1px solid rgba(52,211,153,.35);
+    color: var(--green);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+  .cli-hint {
+    margin-top: 10px;
+    font-size: 11.5px;
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+  .cli-hint code { font-family: var(--mono); color: var(--accent); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 6px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .chip:hover { color: var(--text); border-color: var(--accent); }
+  .empty-state {
+    text-align: center;
+    padding: 26px 14px;
+    color: var(--muted);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Browser Automation Step Builder</h1>
+    <span>No-code YAML generator for <code>runner.py</code></span>
+  </div>
+  <div class="header-actions">
+    <select id="presetSelect" style="width:auto">
+      <option value="">Load example preset...</option>
+      <option value="blank">Blank workflow</option>
+      <option value="authors">Authors demo (main.yml)</option>
+      <option value="login">Login &amp; extract demo</option>
+      <option value="list">List from file + loop</option>
+    </select>
+    <button onclick="copyYaml()" class="primary" id="copyBtn">Copy YAML</button>
+    <button onclick="downloadYaml()" class="success">Download .yml</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- LEFT: STEP PALETTE -->
+  <aside class="pane">
+    <div class="pane-head">
+      <span>Add Step</span>
+    </div>
+    <div class="pane-body">
+      <div class="target-banner" id="targetBanner">
+        <span>Adding to: <strong id="targetLabel">Top-level steps</strong></span>
+        <button class="sm" id="resetTargetBtn" style="display:none" onclick="setTarget(null)">Top</button>
+      </div>
+      <div id="paletteContainer"></div>
+    </div>
+  </aside>
+
+  <!-- CENTER: WORKFLOW EDITOR -->
+  <main class="pane">
+    <div class="pane-head">
+      <span>Workflow Steps</span>
+      <span id="stepCountLabel">0 steps</span>
+    </div>
+    <div class="pane-body">
+      <!-- Workflow Settings -->
+      <div class="card" id="settingsCard">
+        <div class="card-head" onclick="toggleCard('settingsCard')">
+          <h2>Workflow Name &amp; Settings</h2>
+          <span style="font-size:12px;color:var(--muted)">toggle</span>
+        </div>
+        <div class="card-body">
+          <div class="grid-2">
+            <div class="field">
+              <label>Workflow name</label>
+              <input id="wfName" placeholder="My automation" oninput="updateModel()">
+            </div>
+            <div class="field">
+              <label>Default timeout (seconds)</label>
+              <input id="wfTimeout" type="number" placeholder="30" oninput="updateModel()">
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label>Human delay min (s)</label>
+              <input id="wfDelayMin" type="number" step="0.1" placeholder="0.5" oninput="updateModel()">
+            </div>
+            <div class="field">
+              <label>Human delay max (s)</label>
+              <input id="wfDelayMax" type="number" step="0.1" placeholder="1.5" oninput="updateModel()">
+            </div>
+            <div class="field">
+              <label>Attempts (retries)</label>
+              <input id="wfAttempts" type="number" min="1" placeholder="1" oninput="updateModel()">
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label>Timezone</label>
+              <input id="wfTimezone" placeholder="Asia/Kolkata" oninput="updateModel()">
+            </div>
+            <div class="field">
+              <label>Locale</label>
+              <input id="wfLocale" placeholder="en-US" oninput="updateModel()">
+            </div>
+            <div class="field">
+              <label>Viewport (WxH)</label>
+              <input id="wfViewport" placeholder="1366x768" oninput="updateModel()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Variables -->
+      <div class="card" id="varsCard">
+        <div class="card-head" onclick="toggleCard('varsCard')">
+          <h2>Variables (<code>vars</code>)</h2>
+          <span style="font-size:12px;color:var(--muted)">toggle</span>
+        </div>
+        <div class="card-body">
+          <div id="varsList"></div>
+          <button class="sm" onclick="addVar()">+ Add variable</button>
+          <div class="chip-row" title="Click to copy template variable">
+            <span class="chip" onclick="copyText('{{ clipboard }}')">{{ clipboard }}</span>
+            <span class="chip" onclick="copyText('{{ page.url }}')">{{ page.url }}</span>
+            <span class="chip" onclick="copyText('{{ page.title }}')">{{ page.title }}</span>
+            <span class="chip" onclick="copyText('{{ env.SECRET_NAME }}')">{{ env.SECRET_NAME }}</span>
+            <span class="chip" onclick="copyText('{{ index }}')">{{ index }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Steps -->
+      <div id="stepsRoot"></div>
+    </div>
+  </main>
+
+  <!-- RIGHT: YAML PREVIEW -->
+  <aside class="pane">
+    <div class="pane-head">
+      <span>Generated YAML</span>
+      <span id="filenameHint" style="font-family:var(--mono);font-size:11px">workflows/main.yml</span>
+    </div>
+    <div class="pane-body" style="display:flex;flex-direction:column;">
+      <div id="validationBox"></div>
+      <pre class="yaml-pre" id="yamlOutput"></pre>
+      <div class="cli-hint">
+        Validate locally: <code>python runner.py --check workflows/main.yml</code><br>
+        Run locally: <code>python runner.py workflows/main.yml</code>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+const CATEGORIES = [
+  {
+    name: "Pages & Tabs",
+    items: [
+      { type: "open", desc: "Open URL in current tab" },
+      { type: "new_tab", desc: "Open a new tab" },
+      { type: "open_link", desc: "Open link in new tab" },
+      { type: "switch_tab", desc: "Switch active tab" },
+      { type: "close_tab", desc: "Close tab" },
+      { type: "back", desc: "Go back" },
+      { type: "forward", desc: "Go forward" },
+      { type: "reload", desc: "Reload page" }
+    ]
+  },
+  {
+    name: "Interaction",
+    items: [
+      { type: "click", desc: "Click an element" },
+      { type: "type", desc: "Type into input" },
+      { type: "paste", desc: "Paste saved variable" },
+      { type: "press", desc: "Press keyboard key" },
+      { type: "hover", desc: "Hover over element" },
+      { type: "select", desc: "Choose dropdown option" },
+      { type: "check", desc: "Check checkbox" },
+      { type: "uncheck", desc: "Uncheck checkbox" },
+      { type: "scroll", desc: "Scroll page or to element" },
+      { type: "upload", desc: "Upload local file" },
+      { type: "download", desc: "Click & save download" }
+    ]
+  },
+  {
+    name: "Waiting",
+    items: [
+      { type: "wait", desc: "Pause fixed/random sec" },
+      { type: "wait_for", desc: "Wait for element/URL/idle" }
+    ]
+  },
+  {
+    name: "Data & Files",
+    items: [
+      { type: "extract", desc: "Read text, list, or table" },
+      { type: "copy", desc: "Copy text to clipboard var" },
+      { type: "set", desc: "Set variable values" },
+      { type: "add", desc: "Append item to list" },
+      { type: "load", desc: "Load .txt / .csv / .json" },
+      { type: "save", desc: "Save to .csv / .json / .txt" },
+      { type: "screenshot", desc: "Save PNG screenshot" },
+      { type: "js", desc: "Run JavaScript" },
+      { type: "log", desc: "Print message to log" }
+    ]
+  },
+  {
+    name: "Logic & Flow",
+    items: [
+      { type: "for_each", desc: "Loop over a list" },
+      { type: "repeat", desc: "Repeat N times" },
+      { type: "if", desc: "Conditional branch" },
+      { type: "stop", desc: "Stop workflow cleanly" },
+      { type: "break", desc: "Break out of loop" },
+      { type: "fail", desc: "Fail with message" }
+    ]
+  }
+];
+
+const LOCATOR_ACTIONS = new Set([
+  "open_link", "click", "type", "paste", "hover", "check", "uncheck",
+  "select", "upload", "download", "extract", "copy"
+]);
+
+let uidCounter = 1;
+const nextId = () => "s" + (uidCounter++);
+
+let state = {
+  name: "My automation",
+  settings: { timeout: "30", delayMin: "", delayMax: "", attempts: "", timezone: "", locale: "", viewport: "" },
+  vars: [], // [{ key, value }]
+  steps: []
+};
+
+// Target path for adding steps from palette: null = root steps, or { stepId, branch: 'steps'|'then'|'else' }
+let addTarget = null;
+let expandedSteps = new Set();
+
+function makeDefaultStep(type) {
+  const base = { id: nextId(), type, options: { optional: false, retries: "", timeout: "", wait_after: "", note: "" } };
+  switch (type) {
+    case "open": return { ...base, url: "https://example.com" };
+    case "new_tab": return { ...base, url: "https://example.com", name: "" };
+    case "open_link": return { ...base, loc: { mode: "selector", value: "a.item", name: "", nth: "", exact: false }, name: "" };
+    case "switch_tab": return { ...base, mode: "index", value: "2" };
+    case "close_tab": return { ...base, name: "" };
+    case "back":
+    case "forward":
+    case "reload":
+    case "break": return base;
+    case "click": return { ...base, loc: { mode: "selector", value: "#submit", name: "", nth: "", exact: false }, double: false, right: false, force: false, new_tab: false, name: "" };
+    case "type": return { ...base, loc: { mode: "selector", value: "#search", name: "", nth: "", exact: false }, value: "", slow: false, append: false, submit: false };
+    case "paste": return { ...base, loc: { mode: "selector", value: "#input", name: "", nth: "", exact: false }, varName: "clipboard", submit: false };
+    case "press": return { ...base, key: "Enter", loc: { mode: "none", value: "", name: "", nth: "", exact: false } };
+    case "hover":
+    case "check":
+    case "uncheck": return { ...base, loc: { mode: "selector", value: ".target", name: "", nth: "", exact: false } };
+    case "select": return { ...base, loc: { mode: "selector", value: "#dropdown", name: "", nth: "", exact: false }, value: "" };
+    case "scroll": return { ...base, mode: "direction", direction: "down", amount: "800", times: "1", pause: "0.5", to: "" };
+    case "upload": return { ...base, loc: { mode: "selector", value: "input[type=file]", name: "", nth: "", exact: false }, file: "data/file.pdf" };
+    case "download": return { ...base, loc: { mode: "selector", value: "a.download", name: "", nth: "", exact: false }, file: "report.pdf" };
+    case "wait": return { ...base, value: "2" };
+    case "wait_for": return { ...base, mode: "element", loc: { mode: "selector", value: "#results", name: "", nth: "", exact: false }, gone: false, url_contains: "", timeout: "" };
+    case "extract": return { ...base, loc: { mode: "selector", value: ".item", name: "", nth: "", exact: false }, as: "result", extractMode: "single", what: "text", limit: "", allow_empty: false, fields: [{ key: "title", val: "h2" }] };
+    case "copy": return { ...base, loc: { mode: "selector", value: ".code", name: "", nth: "", exact: false }, as: "clipboard", what: "text" };
+    case "set": return { ...base, pairs: [{ key: "count", val: "0" }] };
+    case "add": return { ...base, to: "results", valueMode: "object", valueStr: "", fields: [{ key: "name", val: "{{ item }}" }] };
+    case "load": return { ...base, file: "data/authors.txt", as: "items" };
+    case "save": return { ...base, varName: "results", file: "output.csv", append: false };
+    case "screenshot": return { ...base, file: "shot.png", full_page: false };
+    case "js": return { ...base, code: "document.title", as: "page_title" };
+    case "log": return { ...base, message: "Done: {{ result }}" };
+    case "for_each": return { ...base, list: "items", as: "item", limit: "", continue_on_error: false, steps: [] };
+    case "repeat": return { ...base, times: "3", steps: [] };
+    case "if": return { ...base, condType: "exists", condVal: ".error", condVal2: "", wait: "", then: [], else: [] };
+    case "stop": return { ...base, message: "" };
+    case "fail": return { ...base, message: "Something went wrong" };
+  }
+  return base;
+}
+
+function findStepList(steps, target) {
+  if (!target) return steps;
+  for (const s of steps) {
+    if (s.id === target.stepId) {
+      return s[target.branch] || (s[target.branch] = []);
+    }
+    if (s.steps) {
+      const r = findStepList(s.steps, target);
+      if (r) return r;
+    }
+    if (s.then) {
+      const r = findStepList(s.then, target);
+      if (r) return r;
+    }
+    if (s.else) {
+      const r = findStepList(s.else, target);
+      if (r) return r;
+    }
+  }
+  return null;
+}
+
+function findStepById(steps, id) {
+  for (const s of steps) {
+    if (s.id === id) return s;
+    for (const key of ["steps", "then", "else"]) {
+      if (s[key]) {
+        const found = findStepById(s[key], id);
+        if (found) return found;
+      }
+    }
+  }
+  return null;
+}
+
+function setTarget(target) {
+  addTarget = target;
+  const label = document.getElementById("targetLabel");
+  const btn = document.getElementById("resetTargetBtn");
+  if (!target) {
+    label.textContent = "Top-level steps";
+    btn.style.display = "none";
+  } else {
+    const parent = findStepById(state.steps, target.stepId);
+    label.textContent = (parent ? parent.type : "block") + " -> " + target.branch;
+    btn.style.display = "inline-block";
+  }
+}
+
+function addStep(type) {
+  const list = findStepList(state.steps, addTarget) || state.steps;
+  const st = makeDefaultStep(type);
+  list.push(st);
+  expandedSteps.add(st.id);
+  renderAll();
+}
+
+function cloneStepDeep(s) {
+  const copy = JSON.parse(JSON.stringify(s));
+  const reId = (item) => {
+    item.id = nextId();
+    for (const k of ["steps", "then", "else"]) {
+      if (Array.isArray(item[k])) item[k].forEach(reId);
+    }
+  };
+  reId(copy);
+  return copy;
+}
+
+function moveStep(listRef, idx, dir) {
+  const n = idx + dir;
+  if (n < 0 || n >= listRef.length) return;
+  [listRef[idx], listRef[n]] = [listRef[n], listRef[idx]];
+  renderAll();
+}
+
+function duplicateStep(listRef, idx) {
+  const copy = cloneStepDeep(listRef[idx]);
+  listRef.splice(idx + 1, 0, copy);
+  expandedSteps.add(copy.id);
+  renderAll();
+}
+
+function deleteStep(listRef, idx) {
+  const removed = listRef.splice(idx, 1)[0];
+  if (addTarget && removed && addTarget.stepId === removed.id) setTarget(null);
+  renderAll();
+}
+
+function toggleStepExpand(id) {
+  if (expandedSteps.has(id)) expandedSteps.delete(id);
+  else expandedSteps.add(id);
+  renderSteps();
+}
+
+function toggleCard(id) {
+  document.getElementById(id).classList.toggle("open");
+}
+
+function addVar() {
+  state.vars.push({ key: "site", value: "https://example.com" });
+  renderVars();
+  renderYaml();
+}
+
+function removeVar(i) {
+  state.vars.splice(i, 1);
+  renderVars();
+  renderYaml();
+}
+
+function updateModel() {
+  state.name = document.getElementById("wfName").value;
+  state.settings.timeout = document.getElementById("wfTimeout").value;
+  state.settings.delayMin = document.getElementById("wfDelayMin").value;
+  state.settings.delayMax = document.getElementById("wfDelayMax").value;
+  state.settings.attempts = document.getElementById("wfAttempts").value;
+  state.settings.timezone = document.getElementById("wfTimezone").value;
+  state.settings.locale = document.getElementById("wfLocale").value;
+  state.settings.viewport = document.getElementById("wfViewport").value;
+  renderYaml();
+}
+
+function syncHeaderInputs() {
+  document.getElementById("wfName").value = state.name || "";
+  document.getElementById("wfTimeout").value = state.settings.timeout || "";
+  document.getElementById("wfDelayMin").value = state.settings.delayMin || "";
+  document.getElementById("wfDelayMax").value = state.settings.delayMax || "";
+  document.getElementById("wfAttempts").value = state.settings.attempts || "";
+  document.getElementById("wfTimezone").value = state.settings.timezone || "";
+  document.getElementById("wfLocale").value = state.settings.locale || "";
+  document.getElementById("wfViewport").value = state.settings.viewport || "";
+}
+
+function renderPalette() {
+  const el = document.getElementById("paletteContainer");
+  el.innerHTML = CATEGORIES.map(cat => `
+    <div class="cat-title">${cat.name}</div>
+    <div class="palette-grid">
+      ${cat.items.map(it => `
+        <button class="palette-btn" onclick="addStep('${it.type}')">
+          <strong>${it.type}</strong>
+          <small>${it.desc}</small>
+        </button>
+      `).join("")}
+    </div>
+  `).join("");
+}
+
+function renderVars() {
+  const el = document.getElementById("varsList");
+  if (!state.vars.length) {
+    el.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">No variables defined yet.</div>`;
+    return;
+  }
+  el.innerHTML = state.vars.map((v, i) => `
+    <div class="kv-row">
+      <input value="${esc(v.key)}" placeholder="name" oninput="state.vars[${i}].key=this.value;renderYaml()">
+      <input value="${esc(v.value)}" placeholder='value or ["a","b"]' oninput="state.vars[${i}].value=this.value;renderYaml()">
+      <button class="sm danger" onclick="removeVar(${i})">x</button>
+    </div>
+  `).join("");
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
+function stepSummary(s) {
+  switch (s.type) {
+    case "open":
+    case "new_tab": return s.url || "(empty)";
+    case "click":
+    case "hover":
+    case "check":
+    case "uncheck":
+    case "open_link": return s.loc?.value || "";
+    case "type": return `${s.loc?.value || ""} <- "${s.value || ""}"`;
+    case "paste": return `${s.loc?.value || ""} <- {{ ${s.varName || "clipboard"} }}`;
+    case "press": return s.key || "";
+    case "select": return `${s.loc?.value || ""} = ${s.value || ""}`;
+    case "wait": return `${s.value || "1"}s`;
+    case "wait_for": return s.mode === "url" ? `url: ${s.url_contains}` : (s.mode === "network_idle" ? "network_idle" : (s.loc?.value || ""));
+    case "extract": return `${s.loc?.value || ""} -> ${s.as || "?"}`;
+    case "copy": return `${s.loc?.value || ""} -> ${s.as || "clipboard"}`;
+    case "load": return `${s.file} -> ${s.as}`;
+    case "save": return `${s.varName} -> ${s.file}`;
+    case "screenshot": return s.file || "shot.png";
+    case "log": return s.message || "";
+    case "for_each": return `${s.list} as ${s.as || "item"} (${(s.steps||[]).length} steps)`;
+    case "repeat": return `${s.times} times (${(s.steps||[]).length} steps)`;
+    case "if": return `${s.condType}: ${s.condVal || ""}`;
+    default: return "";
+  }
+}
+
+function renderLocatorEditor(s, pathExpr) {
+  const l = s.loc;
+  const allowNone = s.type === "press";
+  return `
+    <div class="grid-3">
+      <div class="field">
+        <label>Find element by</label>
+        <select onchange="${pathExpr}.loc.mode=this.value;renderAll()">
+          ${allowNone ? `<option value="none" ${l.mode==="none"?"selected":""}>Page (no element)</option>` : ""}
+          <option value="selector" ${l.mode==="selector"?"selected":""}>CSS / XPath selector</option>
+          <option value="text" ${l.mode==="text"?"selected":""}>Visible text</option>
+          <option value="label" ${l.mode==="label"?"selected":""}>Input label</option>
+          <option value="placeholder" ${l.mode==="placeholder"?"selected":""}>Placeholder</option>
+          <option value="role" ${l.mode==="role"?"selected":""}>ARIA role</option>
+        </select>
+      </div>
+      ${l.mode !== "none" ? `
+        <div class="field">
+          <label>${l.mode === "role" ? "Role (e.g. button)" : "Selector / Value"}</label>
+          <input value="${esc(l.value)}" placeholder="#id, .class, Sign in" oninput="${pathExpr}.loc.value=this.value;renderYaml()">
+        </div>
+        <div class="field">
+          <label>${l.mode === "role" ? "Accessible name" : "Match # (nth, from 1)"}</label>
+          ${l.mode === "role"
+            ? `<input value="${esc(l.name)}" placeholder="Login" oninput="${pathExpr}.loc.name=this.value;renderYaml()">`
+            : `<input type="number" min="1" value="${esc(l.nth)}" placeholder="1 (first)" oninput="${pathExpr}.loc.nth=this.value;renderYaml()">`}
+        </div>
+      ` : `<div></div><div></div>`}
+    </div>
+    ${l.mode === "text" ? `
+      <label class="inline-check"><input type="checkbox" ${l.exact?"checked":""} onchange="${pathExpr}.loc.exact=this.checked;renderYaml()"> Exact text match</label>
+    ` : ""}
+  `;
+}
+
+function renderStepBody(s, pathExpr) {
+  let html = "";
+  if (LOCATOR_ACTIONS.has(s.type)) {
+    html += renderLocatorEditor(s, pathExpr);
+  }
+
+  switch (s.type) {
+    case "open":
+      html += `<div class="field"><label>URL</label><input value="${esc(s.url)}" oninput="${pathExpr}.url=this.value;renderYaml()"></div>`;
+      break;
+    case "new_tab":
+      html += `<div class="grid-2">
+        <div class="field"><label>URL (optional)</label><input value="${esc(s.url)}" oninput="${pathExpr}.url=this.value;renderYaml()"></div>
+        <div class="field"><label>Tab name (optional)</label><input value="${esc(s.name)}" placeholder="shop" oninput="${pathExpr}.name=this.value;renderYaml()"></div>
+      </div>`;
+      break;
+    case "open_link":
+      html += `<div class="field"><label>Tab name (optional)</label><input value="${esc(s.name)}" oninput="${pathExpr}.name=this.value;renderYaml()"></div>`;
+      break;
+    case "switch_tab":
+      html += `<div class="grid-2">
+        <div class="field"><label>Switch by</label>
+          <select onchange="${pathExpr}.mode=this.value;renderAll()">
+            <option value="index" ${s.mode==="index"?"selected":""}>Tab number / first / last</option>
+            <option value="name" ${s.mode==="name"?"selected":""}>Tab name</option>
+            <option value="url_contains" ${s.mode==="url_contains"?"selected":""}>URL contains</option>
+            <option value="title_contains" ${s.mode==="title_contains"?"selected":""}>Title contains</option>
+          </select>
+        </div>
+        <div class="field"><label>Value</label><input value="${esc(s.value)}" placeholder="2, last, shop, /cart" oninput="${pathExpr}.value=this.value;renderYaml()"></div>
+      </div>`;
+      break;
+    case "close_tab":
+      html += `<div class="field"><label>Tab name (leave blank for current tab)</label><input value="${esc(s.name)}" oninput="${pathExpr}.name=this.value;renderYaml()"></div>`;
+      break;
+    case "click":
+      html += `<div class="grid-2" style="margin-top:6px;">
+        <div>
+          <label class="inline-check"><input type="checkbox" ${s.double?"checked":""} onchange="${pathExpr}.double=this.checked;renderYaml()"> Double-click</label>
+          <label class="inline-check"><input type="checkbox" ${s.right?"checked":""} onchange="${pathExpr}.right=this.checked;renderYaml()"> Right-click</label>
+          <label class="inline-check"><input type="checkbox" ${s.force?"checked":""} onchange="${pathExpr}.force=this.checked;renderYaml()"> Force click</label>
+        </div>
+        <div>
+          <label class="inline-check"><input type="checkbox" ${s.new_tab?"checked":""} onchange="${pathExpr}.new_tab=this.checked;renderAll()"> Opens a new tab</label>
+          ${s.new_tab ? `<div class="field" style="margin-top:6px"><label>New tab name</label><input value="${esc(s.name)}" oninput="${pathExpr}.name=this.value;renderYaml()"></div>` : ""}
+        </div>
+      </div>`;
+      break;
+    case "type":
+      html += `<div class="field"><label>Text to type</label><input value="${esc(s.value)}" placeholder="{{ term }}" oninput="${pathExpr}.value=this.value;renderYaml()"></div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <label class="inline-check"><input type="checkbox" ${s.slow?"checked":""} onchange="${pathExpr}.slow=this.checked;renderYaml()"> Human-speed typing</label>
+        <label class="inline-check"><input type="checkbox" ${s.append?"checked":""} onchange="${pathExpr}.append=this.checked;renderYaml()"> Append (keep existing)</label>
+        <label class="inline-check"><input type="checkbox" ${s.submit?"checked":""} onchange="${pathExpr}.submit=this.checked;renderYaml()"> Press Enter after</label>
+      </div>`;
+      break;
+    case "paste":
+      html += `<div class="grid-2">
+        <div class="field"><label>Variable to paste</label><input value="${esc(s.varName)}" placeholder="clipboard" oninput="${pathExpr}.varName=this.value;renderYaml()"></div>
+        <div class="field" style="display:flex;align-items:flex-end"><label class="inline-check"><input type="checkbox" ${s.submit?"checked":""} onchange="${pathExpr}.submit=this.checked;renderYaml()"> Press Enter after</label></div>
+      </div>`;
+      break;
+    case "press":
+      html += renderLocatorEditor(s, pathExpr) + `<div class="field"><label>Key</label><input value="${esc(s.key)}" placeholder="Enter, Tab, Control+A" oninput="${pathExpr}.key=this.value;renderYaml()"></div>`;
+      break;
+    case "select":
+      html += `<div class="field"><label>Option value / label</label><input value="${esc(s.value)}" oninput="${pathExpr}.value=this.value;renderYaml()"></div>`;
+      break;
+    case "scroll":
+      html += `<div class="field"><label>Scroll mode</label>
+        <select onchange="${pathExpr}.mode=this.value;renderAll()">
+          <option value="direction" ${s.mode==="direction"?"selected":""}>Direction (down / up / top / bottom)</option>
+          <option value="to" ${s.mode==="to"?"selected":""}>Scroll to element</option>
+        </select>
+      </div>`;
+      if (s.mode === "to") {
+        html += `<div class="field"><label>Target selector</label><input value="${esc(s.to)}" placeholder="#footer" oninput="${pathExpr}.to=this.value;renderYaml()"></div>`;
+      } else {
+        html += `<div class="grid-3">
+          <div class="field"><label>Direction</label>
+            <select onchange="${pathExpr}.direction=this.value;renderYaml()">
+              <option value="down" ${s.direction==="down"?"selected":""}>down</option>
+              <option value="up" ${s.direction==="up"?"selected":""}>up</option>
+              <option value="bottom" ${s.direction==="bottom"?"selected":""}>bottom</option>
+              <option value="top" ${s.direction==="top"?"selected":""}>top</option>
+            </select>
+          </div>
+          <div class="field"><label>Amount (px)</label><input value="${esc(s.amount)}" oninput="${pathExpr}.amount=this.value;renderYaml()"></div>
+          <div class="field"><label>Times</label><input value="${esc(s.times)}" oninput="${pathExpr}.times=this.value;renderYaml()"></div>
+        </div>`;
+      }
+      break;
+    case "upload":
+    case "download":
+      html += `<div class="field"><label>File path</label><input value="${esc(s.file)}" oninput="${pathExpr}.file=this.value;renderYaml()"></div>`;
+      break;
+    case "wait":
+      html += `<div class="field"><label>Seconds (or range like 2-5)</label><input value="${esc(s.value)}" oninput="${pathExpr}.value=this.value;renderYaml()"></div>`;
+      break;
+    case "wait_for":
+      html += `<div class="grid-2">
+        <div class="field"><label>Wait condition</label>
+          <select onchange="${pathExpr}.mode=this.value;renderAll()">
+            <option value="element" ${s.mode==="element"?"selected":""}>Element visible / gone</option>
+            <option value="url" ${s.mode==="url"?"selected":""}>URL contains</option>
+            <option value="network_idle" ${s.mode==="network_idle"?"selected":""}>Network idle</option>
+          </select>
+        </div>
+        <div class="field"><label>Timeout (seconds, optional)</label><input value="${esc(s.timeout)}" oninput="${pathExpr}.timeout=this.value;renderYaml()"></div>
+      </div>`;
+      if (s.mode === "element") {
+        html += renderLocatorEditor(s, pathExpr) + `<label class="inline-check"><input type="checkbox" ${s.gone?"checked":""} onchange="${pathExpr}.gone=this.checked;renderYaml()"> Wait until element is gone (hidden)</label>`;
+      } else if (s.mode === "url") {
+        html += `<div class="field"><label>URL contains</label><input value="${esc(s.url_contains)}" placeholder="/dashboard" oninput="${pathExpr}.url_contains=this.value;renderYaml()"></div>`;
+      }
+      break;
+    case "extract":
+      html += `<div class="grid-3">
+        <div class="field"><label>Save as variable</label><input value="${esc(s.as)}" oninput="${pathExpr}.as=this.value;renderYaml()"></div>
+        <div class="field"><label>Mode</label>
+          <select onchange="${pathExpr}.extractMode=this.value;renderAll()">
+            <option value="single" ${s.extractMode==="single"?"selected":""}>Single value</option>
+            <option value="all" ${s.extractMode==="all"?"selected":""}>List (all matches)</option>
+            <option value="fields" ${s.extractMode==="fields"?"selected":""}>Table of fields</option>
+          </select>
+        </div>
+        <div class="field"><label>What to read</label>
+          <select onchange="${pathExpr}.what=this.value;renderYaml()">
+            ${["text","href","src","value","html"].map(w => `<option value="${w}" ${s.what===w?"selected":""}>${w}</option>`).join("")}
+          </select>
+        </div>
+      </div>`;
+      if (s.extractMode !== "single") {
+        html += `<div class="grid-2">
+          <div class="field"><label>Limit (optional)</label><input type="number" value="${esc(s.limit)}" oninput="${pathExpr}.limit=this.value;renderYaml()"></div>
+          <div class="field" style="display:flex;align-items:flex-end"><label class="inline-check"><input type="checkbox" ${s.allow_empty?"checked":""} onchange="${pathExpr}.allow_empty=this.checked;renderYaml()"> Allow empty (don't fail)</label></div>
+        </div>`;
+      }
+      if (s.extractMode === "fields") {
+        html += `<div class="field"><label>Fields (name -> sub-selector or sub-selector@attr)</label>` +
+          s.fields.map((f, fi) => `
+            <div class="kv-row">
+              <input value="${esc(f.key)}" placeholder="field name" oninput="${pathExpr}.fields[${fi}].key=this.value;renderYaml()">
+              <input value="${esc(f.val)}" placeholder=".price or a@href" oninput="${pathExpr}.fields[${fi}].val=this.value;renderYaml()">
+              <button class="sm danger" onclick="${pathExpr}.fields.splice(${fi},1);renderAll()">x</button>
+            </div>
+          `).join("") +
+          `<button class="sm" onclick="${pathExpr}.fields.push({key:'field',val:'.sel'});renderAll()">+ Add field</button></div>`;
+      }
+      break;
+    case "copy":
+      html += `<div class="grid-2">
+        <div class="field"><label>Save to variable</label><input value="${esc(s.as)}" placeholder="clipboard" oninput="${pathExpr}.as=this.value;renderYaml()"></div>
+        <div class="field"><label>What to copy</label>
+          <select onchange="${pathExpr}.what=this.value;renderYaml()">
+            ${["text","href","src","value","html"].map(w => `<option value="${w}" ${s.what===w?"selected":""}>${w}</option>`).join("")}
+          </select>
+        </div>
+      </div>`;
+      break;
+    case "set":
+      html += `<div class="field"><label>Variables to set</label>` +
+        s.pairs.map((p, pi) => `
+          <div class="kv-row">
+            <input value="${esc(p.key)}" placeholder="var name" oninput="${pathExpr}.pairs[${pi}].key=this.value;renderYaml()">
+            <input value="${esc(p.val)}" placeholder="value" oninput="${pathExpr}.pairs[${pi}].val=this.value;renderYaml()">
+            <button class="sm danger" onclick="${pathExpr}.pairs.splice(${pi},1);renderAll()">x</button>
+          </div>
+        `).join("") +
+        `<button class="sm" onclick="${pathExpr}.pairs.push({key:'name',val:''});renderAll()">+ Add variable</button></div>`;
+      break;
+    case "add":
+      html += `<div class="grid-2">
+        <div class="field"><label>List variable name (to)</label><input value="${esc(s.to)}" oninput="${pathExpr}.to=this.value;renderYaml()"></div>
+        <div class="field"><label>Item type</label>
+          <select onchange="${pathExpr}.valueMode=this.value;renderAll()">
+            <option value="object" ${s.valueMode==="object"?"selected":""}>Row (key-value fields)</option>
+            <option value="string" ${s.valueMode==="string"?"selected":""}>Single value / text</option>
+          </select>
+        </div>
+      </div>`;
+      if (s.valueMode === "string") {
+        html += `<div class="field"><label>Value</label><input value="${esc(s.valueStr)}" oninput="${pathExpr}.valueStr=this.value;renderYaml()"></div>`;
+      } else {
+        html += s.fields.map((f, fi) => `
+          <div class="kv-row">
+            <input value="${esc(f.key)}" placeholder="column" oninput="${pathExpr}.fields[${fi}].key=this.value;renderYaml()">
+            <input value="${esc(f.val)}" placeholder="{{ value }}" oninput="${pathExpr}.fields[${fi}].val=this.value;renderYaml()">
+            <button class="sm danger" onclick="${pathExpr}.fields.splice(${fi},1);renderAll()">x</button>
+          </div>
+        `).join("") + `<button class="sm" onclick="${pathExpr}.fields.push({key:'col',val:''});renderAll()">+ Add column</button>`;
+      }
+      break;
+    case "load":
+      html += `<div class="grid-2">
+        <div class="field"><label>File (.txt, .csv, .json)</label><input value="${esc(s.file)}" oninput="${pathExpr}.file=this.value;renderYaml()"></div>
+        <div class="field"><label>Save as variable</label><input value="${esc(s.as)}" oninput="${pathExpr}.as=this.value;renderYaml()"></div>
+      </div>`;
+      break;
+    case "save":
+      html += `<div class="grid-2">
+        <div class="field"><label>Variable to save</label><input value="${esc(s.varName)}" oninput="${pathExpr}.varName=this.value;renderYaml()"></div>
+        <div class="field"><label>Output filename (.csv / .json / .txt)</label><input value="${esc(s.file)}" oninput="${pathExpr}.file=this.value;renderYaml()"></div>
+      </div>
+      <label class="inline-check"><input type="checkbox" ${s.append?"checked":""} onchange="${pathExpr}.append=this.checked;renderYaml()"> Append to existing file</label>`;
+      break;
+    case "screenshot":
+      html += `<div class="grid-2">
+        <div class="field"><label>File name</label><input value="${esc(s.file)}" oninput="${pathExpr}.file=this.value;renderYaml()"></div>
+        <div class="field" style="display:flex;align-items:flex-end"><label class="inline-check"><input type="checkbox" ${s.full_page?"checked":""} onchange="${pathExpr}.full_page=this.checked;renderYaml()"> Full page</label></div>
+      </div>`;
+      break;
+    case "js":
+      html += `<div class="field"><label>JavaScript expression</label><textarea rows="2" oninput="${pathExpr}.code=this.value;renderYaml()">${esc(s.code)}</textarea></div>
+      <div class="field"><label>Save result as variable (optional)</label><input value="${esc(s.as)}" oninput="${pathExpr}.as=this.value;renderYaml()"></div>`;
+      break;
+    case "log":
+    case "stop":
+    case "fail":
+      html += `<div class="field"><label>Message</label><input value="${esc(s.message)}" oninput="${pathExpr}.message=this.value;renderYaml()"></div>`;
+      break;
+    case "for_each":
+      html += `<div class="grid-3">
+        <div class="field"><label>List variable</label><input value="${esc(s.list)}" oninput="${pathExpr}.list=this.value;renderYaml()"></div>
+        <div class="field"><label>Item variable (as)</label><input value="${esc(s.as)}" oninput="${pathExpr}.as=this.value;renderYaml()"></div>
+        <div class="field"><label>Limit (optional)</label><input type="number" value="${esc(s.limit)}" oninput="${pathExpr}.limit=this.value;renderYaml()"></div>
+      </div>
+      <label class="inline-check"><input type="checkbox" ${s.continue_on_error?"checked":""} onchange="${pathExpr}.continue_on_error=this.checked;renderYaml()"> Continue on error (skip failed items)</label>
+      <div class="nested-box">
+        <div class="nested-head">
+          <span>Loop Steps</span>
+          <button class="sm primary" onclick="setTarget({stepId:'${s.id}',branch:'steps'})">+ Add step here</button>
+        </div>
+        ${renderStepListHtml(s.steps, pathExpr + ".steps", "")}
+      </div>`;
+      break;
+    case "repeat":
+      html += `<div class="field"><label>Times</label><input type="number" min="1" value="${esc(s.times)}" oninput="${pathExpr}.times=this.value;renderYaml()"></div>
+      <div class="nested-box">
+        <div class="nested-head">
+          <span>Repeat Steps</span>
+          <button class="sm primary" onclick="setTarget({stepId:'${s.id}',branch:'steps'})">+ Add step here</button>
+        </div>
+        ${renderStepListHtml(s.steps, pathExpr + ".steps", "")}
+      </div>`;
+      break;
+    case "if":
+      const twoArgs = ["equals", "not_equals", "contains"].includes(s.condType);
+      html += `<div class="grid-3">
+        <div class="field"><label>Condition</label>
+          <select onchange="${pathExpr}.condType=this.value;renderAll()">
+            ${["exists","not_exists","page_contains","equals","not_equals","contains","empty","not_empty"].map(c =>
+              `<option value="${c}" ${s.condType===c?"selected":""}>${c}</option>`).join("")}
+          </select>
+        </div>
+        <div class="field"><label>${twoArgs ? "First value" : "Selector / Value"}</label>
+          <input value="${esc(s.condVal)}" oninput="${pathExpr}.condVal=this.value;renderYaml()">
+        </div>
+        ${twoArgs
+          ? `<div class="field"><label>Second value</label><input value="${esc(s.condVal2)}" oninput="${pathExpr}.condVal2=this.value;renderYaml()"></div>`
+          : `<div class="field"><label>Wait seconds (optional)</label><input value="${esc(s.wait)}" oninput="${pathExpr}.wait=this.value;renderYaml()"></div>`}
+      </div>
+      <div class="nested-box">
+        <div class="nested-head">
+          <span>THEN (when true)</span>
+          <button class="sm primary" onclick="setTarget({stepId:'${s.id}',branch:'then'})">+ Add step to THEN</button>
+        </div>
+        ${renderStepListHtml(s.then, pathExpr + ".then", "")}
+      </div>
+      <div class="nested-box">
+        <div class="nested-head">
+          <span>ELSE (when false, optional)</span>
+          <button class="sm primary" onclick="setTarget({stepId:'${s.id}',branch:'else'})">+ Add step to ELSE</button>
+        </div>
+        ${renderStepListHtml(s.else, pathExpr + ".else", "")}
+      </div>`;
+      break;
+  }
+
+  // Common step options
+  const o = s.options;
+  html += `
+    <div class="opt-bar">
+      <div class="grid-3">
+        <div class="field"><label>Retries</label><input type="number" min="0" value="${esc(o.retries)}" placeholder="0" oninput="${pathExpr}.options.retries=this.value;renderYaml()"></div>
+        <div class="field"><label>Timeout (s)</label><input type="number" min="1" value="${esc(o.timeout)}" placeholder="default" oninput="${pathExpr}.options.timeout=this.value;renderYaml()"></div>
+        <div class="field"><label>Wait after (s)</label><input value="${esc(o.wait_after)}" placeholder="e.g. 1-3" oninput="${pathExpr}.options.wait_after=this.value;renderYaml()"></div>
+      </div>
+      <div class="grid-2">
+        <label class="inline-check"><input type="checkbox" ${o.optional?"checked":""} onchange="${pathExpr}.options.optional=this.checked;renderYaml()"> Optional (skip if it fails)</label>
+        <div class="field"><input value="${esc(o.note)}" placeholder="Optional note/comment" oninput="${pathExpr}.options.note=this.value;renderYaml()"></div>
+      </div>
+    </div>
+  `;
+  return html;
+}
+
+function renderStepListHtml(steps, listExpr, prefix) {
+  if (!steps || !steps.length) {
+    return `<div class="empty-state">No steps here yet. Click an action on the left to add one.</div>`;
+  }
+  return `<div class="step-list">` + steps.map((s, idx) => {
+    const num = prefix + (idx + 1);
+    const isExp = expandedSteps.has(s.id);
+    const isLogic = ["for_each", "repeat", "if"].includes(s.type);
+    const pathExpr = `${listExpr}[${idx}]`;
+    return `
+      <div class="step-card ${isExp ? "expanded" : ""} ${isLogic ? "logic-card" : ""}">
+        <div class="step-top" onclick="toggleStepExpand('${s.id}')">
+          <div class="step-left">
+            <span class="step-num">${num}</span>
+            <span class="step-badge">${s.type}</span>
+            <span class="step-summary">${esc(stepSummary(s))}</span>
+          </div>
+          <div class="step-controls" onclick="event.stopPropagation()">
+            <button class="sm" title="Move up" onclick="moveStep(${listExpr},${idx},-1)">↑</button>
+            <button class="sm" title="Move down" onclick="moveStep(${listExpr},${idx},1)">↓</button>
+            <button class="sm" title="Duplicate" onclick="duplicateStep(${listExpr},${idx})">Copy</button>
+            <button class="sm danger" title="Delete" onclick="deleteStep(${listExpr},${idx})">Del</button>
+          </div>
+        </div>
+        <div class="step-body">
+          ${isExp ? renderStepBody(s, pathExpr) : ""}
+        </div>
+      </div>
+    `;
+  }).join("") + `</div>`;
+}
+
+function renderSteps() {
+  document.getElementById("stepsRoot").innerHTML = renderStepListHtml(state.steps, "state.steps", "");
+  document.getElementById("stepCountLabel").textContent = state.steps.length + " top-level step" + (state.steps.length === 1 ? "" : "s");
+}
+
+// ---------------- YAML SERIALIZER ----------------
+function yamlScalar(v) {
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  const s = String(v ?? "");
+  if (s === "") return '""';
+  // Always quote selectors starting with # or anything with special YAML chars
+  const needsQuote = /^[#\[\]{}&*!|>'"%@`?:,\-\s]|[:#\n]|^(true|false|null|yes|no|on|off)$/i.test(s) || /^\d+(\.\d+)?$/.test(s);
+  if (needsQuote || s.includes("{{")) {
+    return '"' + s.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
+  }
+  return '"' + s.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
+}
+
+function locToObj(l) {
+  if (!l || l.mode === "none") return {};
+  const obj = {};
+  if (l.mode === "selector") obj.selector = l.value;
+  else if (l.mode === "text") { obj.text = l.value; if (l.exact) obj.exact = true; }
+  else if (l.mode === "label") obj.label = l.value;
+  else if (l.mode === "placeholder") obj.placeholder = l.value;
+  else if (l.mode === "role") { obj.role = l.value; if (l.name) obj.name = l.name; }
+  if (l.nth && Number(l.nth) > 1) obj.nth = Number(l.nth);
+  return obj;
+}
+
+function isSimpleSelector(l) {
+  return l && l.mode === "selector" && !l.nth;
+}
+
+function stepToObj(s) {
+  const obj = {};
+  switch (s.type) {
+    case "open": obj.open = s.url; break;
+    case "new_tab":
+      if (!s.url && !s.name) obj.new_tab = null;
+      else if (s.url && !s.name) obj.new_tab = s.url;
+      else obj.new_tab = { ...(s.url ? { url: s.url } : {}), ...(s.name ? { name: s.name } : {}) };
+      break;
+    case "open_link":
+      if (isSimpleSelector(s.loc) && !s.name) obj.open_link = s.loc.value;
+      else obj.open_link = { ...locToObj(s.loc), ...(s.name ? { name: s.name } : {}) };
+      break;
+    case "switch_tab":
+      if (s.mode === "index") obj.switch_tab = /^\d+$/.test(s.value) ? Number(s.value) : s.value;
+      else if (s.mode === "name") obj.switch_tab = s.value;
+      else obj.switch_tab = { [s.mode]: s.value };
+      break;
+    case "close_tab": obj.close_tab = s.name ? s.name : null; break;
+    case "back":
+    case "forward":
+    case "reload":
+    case "break": obj[s.type] = null; break;
+    case "click":
+      if (isSimpleSelector(s.loc) && !s.double && !s.right && !s.force && !s.new_tab) {
+        obj.click = s.loc.value;
+      } else {
+        const d = { ...locToObj(s.loc) };
+        if (s.double) d.double = true;
+        if (s.right) d.right = true;
+        if (s.force) d.force = true;
+        if (s.new_tab) { d.new_tab = true; if (s.name) d.name = s.name; }
+        obj.click = d;
+      }
+      break;
+    case "hover":
+    case "check":
+    case "uncheck":
+      obj[s.type] = isSimpleSelector(s.loc) ? s.loc.value : locToObj(s.loc);
+      break;
+    case "type": {
+      const d = { ...locToObj(s.loc), value: s.value };
+      if (s.slow) d.slow = true;
+      if (s.append) d.append = true;
+      if (s.submit) d.submit = true;
+      obj.type = d;
+      break;
+    }
+    case "paste":
+      if (isSimpleSelector(s.loc) && (!s.varName || s.varName === "clipboard") && !s.submit) {
+        obj.paste = s.loc.value;
+      } else {
+        const d = { ...locToObj(s.loc) };
+        if (s.varName && s.varName !== "clipboard") d.var = s.varName;
+        if (s.submit) d.submit = true;
+        obj.paste = d;
+      }
+      break;
+    case "press":
+      if (s.loc.mode === "none") obj.press = s.key;
+      else obj.press = { ...locToObj(s.loc), key: s.key };
+      break;
+    case "select": obj.select = { ...locToObj(s.loc), value: s.value }; break;
+    case "scroll":
+      if (s.mode === "to") obj.scroll = { to: s.to };
+      else if (["top", "bottom"].includes(s.direction) && (!s.times || Number(s.times) === 1)) obj.scroll = s.direction;
+      else obj.scroll = { direction: s.direction, amount: Number(s.amount || 800), ...(Number(s.times) > 1 ? { times: Number(s.times) } : {}) };
+      break;
+    case "upload": obj.upload = { ...locToObj(s.loc), file: s.file }; break;
+    case "download": obj.download = { ...locToObj(s.loc), file: s.file }; break;
+    case "wait": obj.wait = /^\d+(\.\d+)?$/.test(s.value) ? Number(s.value) : s.value; break;
+    case "wait_for":
+      if (s.mode === "url") obj.wait_for = { url_contains: s.url_contains, ...(s.timeout ? { timeout: Number(s.timeout) } : {}) };
+      else if (s.mode === "network_idle") obj.wait_for = { network_idle: true, ...(s.timeout ? { timeout: Number(s.timeout) } : {}) };
+      else if (isSimpleSelector(s.loc) && !s.gone && !s.timeout) obj.wait_for = s.loc.value;
+      else obj.wait_for = { ...locToObj(s.loc), ...(s.gone ? { gone: true } : {}), ...(s.timeout ? { timeout: Number(s.timeout) } : {}) };
+      break;
+    case "extract": {
+      const d = { ...locToObj(s.loc) };
+      if (s.extractMode === "all") d.all = true;
+      if (s.extractMode === "fields") {
+        d.fields = {};
+        for (const f of s.fields) if (f.key) d.fields[f.key] = f.val;
+      }
+      if (s.what && s.what !== "text" && s.extractMode !== "fields") d.what = s.what;
+      if (s.limit && s.extractMode !== "single") d.limit = Number(s.limit);
+      if (s.allow_empty && s.extractMode !== "single") d.allow_empty = true;
+      d.as = s.as;
+      obj.extract = d;
+      break;
+    }
+    case "copy":
+      if (isSimpleSelector(s.loc) && (!s.as || s.as === "clipboard") && (!s.what || s.what === "text")) {
+        obj.copy = s.loc.value;
+      } else {
+        obj.copy = { ...locToObj(s.loc), ...(s.what && s.what !== "text" ? { what: s.what } : {}), ...(s.as ? { as: s.as } : {}) };
+      }
+      break;
+    case "set": {
+      const d = {};
+      for (const p of s.pairs) if (p.key) d[p.key] = /^\d+(\.\d+)?$/.test(p.val) ? Number(p.val) : p.val;
+      obj.set = d;
+      break;
+    }
+    case "add": {
+      let val = s.valueStr;
+      if (s.valueMode === "object") {
+        val = {};
+        for (const f of s.fields) if (f.key) val[f.key] = f.val;
+      }
+      obj.add = { to: s.to, value: val };
+      break;
+    }
+    case "load": obj.load = { file: s.file, as: s.as }; break;
+    case "save": obj.save = { var: s.varName, file: s.file, ...(s.append ? { append: true } : {}) }; break;
+    case "screenshot":
+      if (!s.full_page) obj.screenshot = s.file;
+      else obj.screenshot = { file: s.file, full_page: true };
+      break;
+    case "js":
+      if (!s.as) obj.js = s.code;
+      else obj.js = { code: s.code, as: s.as };
+      break;
+    case "log": obj.log = s.message; break;
+    case "stop": obj.stop = s.message ? s.message : null; break;
+    case "fail": obj.fail = s.message ? s.message : null; break;
+    case "for_each":
+      obj.for_each = {
+        list: s.list,
+        as: s.as || "item",
+        ...(s.limit ? { limit: Number(s.limit) } : {}),
+        ...(s.continue_on_error ? { continue_on_error: true } : {}),
+        steps: s.steps.map(stepToObj)
+      };
+      break;
+    case "repeat":
+      obj.repeat = { times: Number(s.times || 1), steps: s.steps.map(stepToObj) };
+      break;
+    case "if": {
+      const d = {};
+      if (["equals", "not_equals", "contains"].includes(s.condType)) {
+        d[s.condType] = [s.condVal, s.condVal2];
+      } else {
+        d[s.condType] = s.condVal;
+        if (s.wait) d.wait = Number(s.wait);
+      }
+      d.then = s.then.map(stepToObj);
+      if (s.else && s.else.length) d.else = s.else.map(stepToObj);
+      obj.if = d;
+      break;
+    }
+  }
+  const o = s.options || {};
+  if (o.optional) obj.optional = true;
+  if (o.retries) obj.retries = Number(o.retries);
+  if (o.timeout) obj.timeout = Number(o.timeout);
+  if (o.wait_after) obj.wait_after = /^\d+(\.\d+)?$/.test(o.wait_after) ? Number(o.wait_after) : o.wait_after;
+  if (o.note) obj.note = o.note;
+  return obj;
+}
+
+function dumpValue(v, indent) {
+  const pad = " ".repeat(indent);
+  if (v === null || v === undefined) return "";
+  if (Array.isArray(v)) {
+    if (!v.length) return "[]";
+    if (v.every(x => typeof x !== "object" || x === null)) {
+      return "[" + v.map(yamlScalar).join(", ") + "]";
+    }
+    return v.map(item => {
+      const entries = Object.entries(item);
+      return entries.map(([k, val], idx) => {
+        const prefix = idx === 0 ? `${pad}- ` : `${pad}  `;
+        if (val === null) return `${prefix}${k}`;
+        if (Array.isArray(val) && val.length && typeof val[0] === "object") {
+          return `${prefix}${k}:\n${dumpValue(val, indent + 4)}`;
+        }
+        if (typeof val === "object" && !Array.isArray(val)) {
+          const sub = Object.entries(val);
+          if (!sub.length) return `${prefix}${k}: {}`;
+          return `${prefix}${k}:\n` + sub.map(([sk, sv]) => {
+            if (Array.isArray(sv) && sv.length && typeof sv[0] === "object") {
+              return `${pad}    ${sk}:\n${dumpValue(sv, indent + 6)}`;
+            }
+            if (typeof sv === "object" && sv !== null && !Array.isArray(sv)) {
+              const ssub = Object.entries(sv).map(([k3, v3]) => `${k3}: ${yamlScalar(v3)}`).join(", ");
+              return `${pad}    ${sk}: {${ssub}}`;
+            }
+            return `${pad}    ${sk}: ${Array.isArray(sv) ? dumpValue(sv, 0) : yamlScalar(sv)}`;
+          }).join("\n");
+        }
+        return `${prefix}${k}: ${Array.isArray(val) ? dumpValue(val, 0) : yamlScalar(val)}`;
+      }).join("\n");
+    }).join("\n");
+  }
+  return yamlScalar(v);
+}
+
+function buildYaml() {
+  const lines = [];
+  if (state.name) lines.push(`name: ${yamlScalar(state.name)}`);
+  const st = state.settings;
+  const stLines = [];
+  if (st.timeout) stLines.push(`  timeout: ${Number(st.timeout)}`);
+  if (st.delayMin && st.delayMax) stLines.push(`  human_delay: [${Number(st.delayMin)}, ${Number(st.delayMax)}]`);
+  if (st.attempts && Number(st.attempts) > 1) stLines.push(`  attempts: ${Number(st.attempts)}`);
+  if (st.timezone) stLines.push(`  timezone: ${yamlScalar(st.timezone)}`);
+  if (st.locale) stLines.push(`  locale: ${yamlScalar(st.locale)}`);
+  if (st.viewport && /^\d+\s*[x,]\s*\d+$/i.test(st.viewport)) {
+    const [w, h] = st.viewport.split(/[x,]/i).map(n => Number(n.trim()));
+    stLines.push(`  viewport: [${w}, ${h}]`);
+  }
+  if (stLines.length) {
+    lines.push("", "settings:", ...stLines);
+  }
+  const validVars = state.vars.filter(v => v.key.trim());
+  if (validVars.length) {
+    lines.push("", "vars:");
+    for (const v of validVars) {
+      const raw = v.value.trim();
+      if (raw.startsWith("[") && raw.endsWith("]")) lines.push(`  ${v.key.trim()}: ${raw}`);
+      else lines.push(`  ${v.key.trim()}: ${yamlScalar(v.value)}`);
+    }
+  }
+  lines.push("", "steps:");
+  if (state.steps.length) {
+    lines.push(dumpValue(state.steps.map(stepToObj), 2));
+  } else {
+    lines.push("  # Add steps from the left panel");
+  }
+  return lines.join("\n") + "\n";
+}
+
+function validateSteps(steps, warnings, prefix = "") {
+  steps.forEach((s, i) => {
+    const num = prefix + (i + 1);
+    if (s.type === "extract" && !s.as) warnings.push(`Step ${num} (extract): missing 'as' variable name.`);
+    if (s.type === "load" && (!s.file || !s.as)) warnings.push(`Step ${num} (load): needs both 'file' and 'as'.`);
+    if (s.type === "save" && (!s.file || !s.varName)) warnings.push(`Step ${num} (save): needs 'var' and 'file'.`);
+    if (s.type === "for_each") {
+      if (!s.list) warnings.push(`Step ${num} (for_each): missing 'list' variable.`);
+      if (!s.steps.length) warnings.push(`Step ${num} (for_each): loop has no inner steps.`);
+      else validateSteps(s.steps, warnings, num + ".");
+    }
+    if (s.type === "repeat") {
+      if (!s.steps.length) warnings.push(`Step ${num} (repeat): loop has no inner steps.`);
+      else validateSteps(s.steps, warnings, num + ".");
+    }
+    if (s.type === "if") {
+      if (!s.then.length) warnings.push(`Step ${num} (if): THEN branch has no steps.`);
+      else validateSteps(s.then, warnings, num + ".");
+      if (s.else.length) validateSteps(s.else, warnings, num + ".");
+    }
+  });
+}
+
+function renderYaml() {
+  const yaml = buildYaml();
+  document.getElementById("yamlOutput").textContent = yaml;
+  const warnings = [];
+  if (!state.steps.length) warnings.push("Workflow needs at least one step.");
+  validateSteps(state.steps, warnings);
+  const box = document.getElementById("validationBox");
+  if (warnings.length) {
+    box.innerHTML = `<div class="warn-box">${warnings.map(w => "• " + esc(w)).join("<br>")}</div>`;
+  } else {
+    box.innerHTML = `<div class="ok-box">Ready for <code>runner.py</code> (${state.steps.length} top-level steps)</div>`;
+  }
+}
+
+function renderAll() {
+  syncHeaderInputs();
+  renderVars();
+  renderSteps();
+  renderYaml();
+}
+
+// ---------------- PRESETS & ACTIONS ----------------
+const PRESETS = {
+  blank: () => ({
+    name: "My automation",
+    settings: { timeout: "30", delayMin: "0.5", delayMax: "1.5", attempts: "1", timezone: "", locale: "", viewport: "" },
+    vars: [],
+    steps: []
+  }),
+  authors: () => ({
+    name: "Authors demo",
+    settings: { timeout: "30", delayMin: "0.5", delayMax: "1.5", attempts: "1", timezone: "", locale: "", viewport: "" },
+    vars: [{ key: "site", value: "https://quotes.toscrape.com" }],
+    steps: [
+      { ...makeDefaultStep("open"), url: "{{ site }}" },
+      { ...makeDefaultStep("extract"), loc: { mode: "selector", value: ".quote", name: "", nth: "", exact: false }, extractMode: "fields", limit: "5", as: "quotes", fields: [
+        { key: "quote", val: ".text" },
+        { key: "author", val: ".author" },
+        { key: "about_link", val: "a[href^='/author']@href" }
+      ]},
+      { ...makeDefaultStep("for_each"), list: "quotes", as: "q", limit: "3", continue_on_error: true, steps: [
+        { ...makeDefaultStep("new_tab"), url: "{{ q.about_link }}", name: "author_page" },
+        { ...makeDefaultStep("extract"), loc: { mode: "selector", value: ".author-born-date", name: "", nth: "", exact: false }, as: "born" },
+        { ...makeDefaultStep("log"), message: "{{ index }}. {{ q.author }} was born {{ born }}" },
+        { ...makeDefaultStep("add"), to: "results", valueMode: "object", fields: [
+          { key: "author", val: "{{ q.author }}" },
+          { key: "born", val: "{{ born }}" },
+          { key: "quote", val: "{{ q.quote }}" }
+        ]},
+        makeDefaultStep("close_tab")
+      ]},
+      { ...makeDefaultStep("save"), varName: "results", file: "authors.csv" }
+    ]
+  }),
+  login: () => ({
+    name: "Login demo",
+    settings: { timeout: "30", delayMin: "0.5", delayMax: "1.5", attempts: "1", timezone: "", locale: "", viewport: "" },
+    vars: [{ key: "login_url", value: "https://example.com/login" }],
+    steps: [
+      { ...makeDefaultStep("open"), url: "{{ login_url }}" },
+      { ...makeDefaultStep("type"), loc: { mode: "label", value: "Email", name: "", nth: "", exact: false }, value: "{{ env.SITE_EMAIL }}" },
+      { ...makeDefaultStep("type"), loc: { mode: "label", value: "Password", name: "", nth: "", exact: false }, value: "{{ env.SITE_PASSWORD }}", submit: true },
+      { ...makeDefaultStep("wait_for"), mode: "url", url_contains: "/dashboard" },
+      { ...makeDefaultStep("screenshot"), file: "logged_in.png" }
+    ]
+  }),
+  list: () => ({
+    name: "List from file",
+    settings: { timeout: "30", delayMin: "0.5", delayMax: "1.5", attempts: "1", timezone: "", locale: "", viewport: "" },
+    vars: [],
+    steps: [
+      { ...makeDefaultStep("load"), file: "data/authors.txt", as: "names" },
+      { ...makeDefaultStep("for_each"), list: "names", as: "name", steps: [
+        { ...makeDefaultStep("open"), url: "https://www.google.com/search?q={{ name }}" },
+        { ...makeDefaultStep("screenshot"), file: "{{ name }}.png" }
+      ]}
+    ]
+  })
+};
+
+document.getElementById("presetSelect").addEventListener("change", (e) => {
+  const key = e.target.value;
+  if (!key || !PRESETS[key]) return;
+  state = PRESETS[key]();
+  expandedSteps.clear();
+  setTarget(null);
+  renderAll();
+  e.target.value = "";
+});
+
+function copyText(txt) {
+  navigator.clipboard?.writeText(txt);
+}
+
+function copyYaml() {
+  const txt = buildYaml();
+  navigator.clipboard?.writeText(txt);
+  const btn = document.getElementById("copyBtn");
+  const orig = btn.textContent;
+  btn.textContent = "Copied!";
+  setTimeout(() => { btn.textContent = orig; }, 1400);
+}
+
+function downloadYaml() {
+  const txt = buildYaml();
+  const slug = (state.name || "main").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "main";
+  const blob = new Blob([txt], { type: "text/yaml" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = slug + ".yml";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// Init with Authors demo
+state = PRESETS.authors();
+renderPalette();
+renderAll();
+</script>
+</body>
+</html>
